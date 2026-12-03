@@ -1,0 +1,140 @@
+{
+  "roomId": 0,
+  "model": "moss-live-1.0",
+  "voice": "",
+  "persona": {
+    "name": "示例主播",
+    "aliases": [],
+    "promptFile": "persona.md"
+  },
+  "instructionsFile": "instructions.md",
+  "maxRunMinutes": 120,
+  "maxConnMinutes": 58,
+  "smokeSeconds": 45,
+  "audio": {
+    "micEnabled": false,
+    "micDevice": "",
+    "output": "wasapi",
+    "outputDevice": "CABLE Input",
+    "playerVolume": 100,
+    "outputVolumeDb": 0,
+    "leadMs": 120,
+    "playback": "client",
+    "saveFile": "",
+    "ffmpeg": "ffmpeg",
+    "ffplay": "ffplay",
+    "sourceAudio": false,
+    "loopbackDevice": ""
+  },
+  "bridge": {
+    "danmakuMode": "mixed",
+    "batchIntervalMs": 8000,
+    "batchMax": 8,
+    "respondIntervalMs": 15000,
+    "minSpeakGapMs": 3000,
+    "giftComboMs": 4000,
+    "thankFreeGifts": false,
+    "thankFollow": false,
+    "logDropped": false,
+    "filter": {
+      "maxLen": 60,
+      "minLen": 1,
+      "dedupeWindowMs": 30000,
+      "perUserIntervalMs": 5000,
+      "dropEmoticon": true,
+      "blockWords": [],
+      "blockUsers": []
+    },
+    "proactiveRag": {
+      "enabled": true,
+      "topK": 2,
+      "minScore": 12,
+      "cooldownMs": 300000
+    },
+    "monologue": {
+      "enabled": true,
+      "idleGapMs": 4500,
+      "firstDelayMs": 2500,
+      "topicSource": "mixed",
+      "topics": [
+        "最近在看的新番和动画",
+        "游戏实况和今天的翻车",
+        "早起、打工人日常",
+        "钓鱼",
+        "抽卡欧气和非酋",
+        "奇怪的食物和夜宵",
+        "直播间里的名场面",
+        "点名问问直播间的观众",
+        "摸鱼日常",
+        "最近听的歌",
+        "闲聊",
+        "最近的小确幸"
+      ],
+      "avoidRepeatN": 6,
+      "maxSegmentHint": 4,
+      "minSegmentsOnTopic": 4,
+      "maxSegmentsOnTopic": 8,
+      "useBuiltinTopics": true,
+      "voiceClipText": "接着往下说，讲讲你自己的想法吧。",
+      "replyVoiceClipText": "有弹幕了，回一下，然后接着刚才的话题继续。",
+      "trigger": "voice",
+      "replyTrigger": "voice"
+    },
+    "greetEntry": {
+      "enabled": true,
+      "mergeWindowMs": 15000,
+      "minIntervalMs": 45000,
+      "useNames": true
+    },
+    "pulse": {
+      "enabled": false,
+      "intervalSec": 90,
+      "mode": "cycle",
+      "texts": [
+        "继续说，把刚才的话题再展开讲讲。",
+        "你自己是怎么想的？说说你真实的看法吧。",
+        "接着刚才的聊，顺便讲个相关的小故事。",
+        "直播间有点安静，你想到什么就聊什么吧。",
+        "换个角度再说说刚才的内容，然后自然引到下一个话题。"
+      ]
+    }
+  },
+  "kb": {
+    "enabled": true,
+    "backend": "local",
+    "topK": 3,
+    "local": {
+      "dir": "kb",
+      "chunkChars": 700
+    },
+    "http": {
+      "url": "",
+      "authEnv": "KB_API_KEY",
+      "timeoutMs": 8000,
+      "headers": {}
+    }
+  },
+  "tools": {
+    "builtin": {
+      "get_latest_danmaku": true,
+      "get_room_stats": true,
+      "search_kb": true
+    },
+    "custom": []
+  },
+  "video": {
+    "enabled": false,
+    "source": "screen",
+    "cameraDevice": "",
+    "windowMethod": "desktop-crop",
+    "codecs": [
+      "vp8"
+    ],
+    "fps": 10,
+    "bitrate_kbps": 800,
+    "max_long_side": 960,
+    "keyframe_interval_ms": 2000,
+    "fileLoop": true,
+    "fileAudio": true
+  }
+}

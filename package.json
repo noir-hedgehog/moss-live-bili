@@ -1,0 +1,30 @@
+{
+  "name": "moss-live-bili",
+  "version": "0.1.0",
+  "description": "MOSS-Live 全双工语音模型 + B站直播弹幕互动 原型",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dry-run": "node src/index.js --dry-run",
+    "danmaku": "node src/index.js --danmaku-only",
+    "devices": "node src/index.js --list-devices",
+    "kb": "node src/index.js --kb-search",
+    "smoke": "node src/index.js --smoke",
+    "ui": "node src/ui-server.js",
+    "test:video": "node test/video-sources.mjs",
+    "test:image": "node test/image-frames.mjs assets/static-frame.png",
+    "test:uplink": "node test/mic-uplink.mjs",
+    "test:switch": "node test/video-switch.mjs",
+    "test:live": "node test/live-control.mjs",
+    "test:zones": "node test/ui-zones.mjs",
+    "test:monologue": "node test/monologue-flow.mjs",
+    "test": "node test/mic-uplink.mjs && node test/receipt-guard.mjs && node test/monologue-flow.mjs && node test/live-control.mjs && node test/ui-zones.mjs && node test/video-switch.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

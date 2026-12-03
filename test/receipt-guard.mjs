@@ -1,0 +1,11 @@
+import assert from 'node:assert';
+import { MossLive as C } from '../src/moss.js';
+const c = Object.create(C.prototype); c.playback = 'client'; c.sent = [];
+c.send = (m) => c.sent.push(m);
+c.chunkDone({ run_id: 'r', turn_id: '', chunk_id: '' });
+c.playbackCompleted({ run_id: 'r', turn_id: '' });
+c.playbackStopped({ run_id: 'r', turn_id: '' }, 0);
+assert.equal(c.sent.length, 0, '空 ID 不发回执'); assert.equal(c.skipped, 3);
+c.chunkDone({ run_id: 'r', turn_id: 't', chunk_id: 'k' });
+assert.equal(c.sent.length, 1);
+console.log('receipt-guard OK');

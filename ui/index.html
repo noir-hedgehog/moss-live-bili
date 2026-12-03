@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOSS-Live × B站 · 本机配置</title>
+<style>
+:root { --bg:#f4f1ea; --card:#fffdf8; --ink:#1c1917; --muted:#6b635b; --line:#e6dfd4; --acc:#6b4c9a; --acc2:#3f6f5b; --warn:#9a4d1c; --err:#a11; --ok:#1f7a3f; --mono:ui-monospace,Consolas,monospace; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink); background:var(--bg); }
+header.top { position:sticky; top:0; z-index:10; background:#fffdf8e6; backdrop-filter:blur(8px); border-bottom:1px solid var(--line); padding:12px 20px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+header.top h1 { font-size:16px; margin:0; font-weight:650; }
+header.top .sp { flex:1; }
+button, .btn { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); padding:6px 12px; border-radius:8px; cursor:pointer; font:inherit; }
+button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+button.good { background:var(--acc2); color:#fff; border-color:var(--acc2); }
+button.danger { background:#fff; color:var(--err); border-color:#e8b4b4; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+main { max-width:980px; margin:0 auto; padding:16px 20px 80px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px 18px; margin:14px 0; }
+section h2 { margin:0 0 12px; font-size:15px; letter-spacing:.02em; }
+.row { display:flex; flex-wrap:wrap; gap:12px 16px; margin:8px 0; align-items:flex-end; }
+label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); min-width:160px; flex:1; }
+label.chk { flex-direction:row; align-items:center; min-width:auto; color:var(--ink); }
+input[type=text], input[type=number], input[type=password], select, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); width:100%; }
+textarea { min-height:180px; font-family:var(--mono); font-size:13px; line-height:1.45; }
+.hint { color:var(--muted); font-size:12.5px; margin:4px 0 0; }
+.banner { padding:8px 12px; border-radius:8px; margin:8px 0; font-size:13.5px; }
+.banner.ok { background:#e8f6ec; color:var(--ok); }
+.banner.err { background:#fdecec; color:var(--err); }
+.banner.warn { background:#fff3e8; color:var(--warn); }
+.banner.info { background:#eef3fb; color:#314a73; }
+.status { font-size:13px; color:var(--muted); }
+code, .mono { font-family:var(--mono); font-size:12.5px; }
+pre.log { background:#1e1b18; color:#ece6dc; padding:10px 12px; border-radius:8px; max-height:260px; overflow:auto; font:12px/1.4 var(--mono); white-space:pre-wrap; }
+.tool { border:1px dashed var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; }
+.counter { font-size:12px; color:var(--muted); text-align:right; }
+a { color:var(--acc); }
+fieldset.zone { border:2px solid var(--line); border-radius:16px; margin:20px 0; padding:4px 12px 10px; min-inline-size:0; }
+fieldset.zone legend { font-weight:650; font-size:15px; padding:2px 10px; background:var(--card); border-radius:8px; }
+fieldset.zoneA { border-color:#cdbfa8; } fieldset.zoneB { border-color:#bcb2d6; } fieldset.zoneC { border-color:#9cc3ae; }
+fieldset.zone .zt { margin-left:10px; font-size:12px; font-weight:500; color:var(--warn); }
+fieldset.zone .zt.ok { color:var(--ok); }
+fieldset.zone[disabled] { opacity:.62; }
+.lockNote { display:none; background:#fff3e8; color:var(--warn); border-radius:8px; padding:8px 12px; margin:8px 0; font-size:13.5px; }
+.lockNote.ok { display:block; background:#e8f6ec; color:var(--ok); }
+fieldset.zone[disabled] .lockNote { display:block; }
+.warnhint { color:var(--warn); }
+.zonenav { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 0; font-size:13px; align-items:center; }
+.zonenav a { text-decoration:none; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MOSS-Live × B站 · 本机配置</h1>
+  <span class="status" id="bindHint">http://127.0.0.1:8787/（仅本机）</span>
+  <span class="sp"></span>
+  <button id="btnSave" class="primary" type="button">保存</button>
+  <button id="btnStart" class="good" type="button">启动</button>
+  <button id="btnStop" class="danger" type="button">停止</button>
+</header>
+<main>
+  <div id="msg"></div>
+  <div class="zonenav"><a href="#zoneA">A 启动与环境</a><a href="#zoneB">B 直播前内容</a><a href="#zoneC">C 直播中控制</a><span class="status" id="zoneState"></span></div>
+
+  <fieldset class="zone zoneA" id="zoneA" data-zone="A">
+    <legend>A · 启动与环境<span class="zt">直播中只读</span></legend>
+    <div class="lockNote" id="lockA">直播进行中：这一区（API Key、房间号、音色、播放方式/设备等）已锁定，服务端也会拒绝修改。先停止直播才能改。</div>
+  <section>
+    <h2>连接与运行</h2>
+    <div class="row">
+      <label>B 站房间号 roomId<input id="roomId" type="number" min="0" step="1"></label>
+      <label>音色<select id="voice"></select></label>
+      <label>或填写音色 ID<input id="voiceCustom" type="text" placeholder="自定义 UUID"></label>
+      <label>最长运行（分钟）<input id="maxRunMinutes" type="number" min="0" step="1"></label>
+    </div>
+    <div class="row">
+      <label>启动模式
+        <select id="runMode">
+          <option value="live">正式直播（连接 MOSS，计费）</option>
+          <option value="dry-run">dry-run（不连 MOSS，免费）</option>
+          <option value="danmaku">只收弹幕</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint" id="keyHint"></p>
+    <div class="row">
+      <label>更换 API Key（不会回显完整密钥）<input id="newKey" type="password" autocomplete="off" placeholder="粘贴新的 MOSS_API_KEY，留空表示不改"></label>
+      <button type="button" id="btnKey">写入 .env</button>
+    </div>
+    <p class="status" id="liveHint">直播未运行</p>
+    <pre class="log" id="logs">（日志）</pre>
+  </section>
+  <section>
+    <h2>播放输出（模型声音 → CABLE Input → 直播姬）</h2>
+    <div class="row">
+      <label>播放方式
+        <select id="audioOutput">
+          <option value="wasapi">wasapi（直接写到指定设备，推荐 CABLE Input）</option>
+          <option value="ffplay">ffplay（系统默认设备，旧行为）</option>
+          <option value="none">none（不播放）</option>
+        </select>
+      </label>
+      <label>播放设备<select id="outputDevice"><option value="">自动：CABLE Input（若存在）</option></select></label>
+      <button type="button" id="btnTestTone" title="不连 MOSS，向当前播放设备写 1 秒试音并读电平">试音 1 秒</button>
+    </div>
+    <p class="hint">WASAPI 把声音直接写到 <strong>CABLE Input</strong>，<strong>扬声器不会出声</strong>，这是正常的。自己听：声音控制面板 → 录制 → CABLE Output → 属性 → 侦听，勾选后回放到耳机。直播姬 / OBS 请<strong>只采集 CABLE Output</strong>，把「桌面音频」静音或关掉；不要同时再采 CABLE Input 环回或系统扬声器，否则直播会重音。设备列表会在点击刷新、窗口重新聚焦时重新扫描，新插上的麦克风/播放设备不用重启配置页。</p>
+  </section>
+  </fieldset>
+  <fieldset class="zone zoneB" id="zoneB" data-zone="B">
+    <legend>B · 直播前内容<span class="zt">直播中只读</span></legend>
+    <div class="lockNote" id="lockB">直播进行中：人设、指令、话题库、知识库、提示语音文案已锁定（服务端同样拒绝）。想改请先停止直播，开播前配好。</div>
+  <section>
+    <h2>人设与会话指令</h2>
+    <div class="row">
+      <label style="flex:1 1 100%">人设 persona.md（≤ 8000 字）
+        <textarea id="persona"></textarea>
+        <div class="counter" id="personaCount"></div>
+      </label>
+    </div>
+    <div class="row">
+      <label style="flex:1 1 100%">会话指令 instructions.md（≤ 16000 字，优先于人设）
+        <textarea id="instructions"></textarea>
+        <div class="counter" id="instCount"></div>
+      </label>
+    </div>
+    <div class="row">
+      <label>助手名称<input id="personaName" type="text"></label>
+      <label>别名（逗号分隔）<input id="personaAliases" type="text"></label>
+    </div>
+  </section>
+  <section>
+    <h2>工具与知识库</h2>
+    <p class="hint">这些会出现在 session.update 的 tools 里，模型可以真的调用。关掉后下次启动不再注册。</p>
+    <div id="builtinTools"></div>
+    <h3 style="font-size:14px;margin:16px 0 8px">知识库（search_kb）</h3>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="kbEnabled"> 启用知识库</label>
+      <label>后端
+        <select id="kbBackend"><option value="local">本地 ./kb（BM25）</option><option value="http">HTTP 接口</option></select>
+      </label>
+      <label>本地目录<input id="kbDir" type="text"></label>
+      <label>HTTP URL<input id="kbUrl" type="text" placeholder="https://..."></label>
+      <label>默认 topK<input id="kbTopK" type="number" min="1" max="8"></label>
+      <label>切片字数<input id="kbChunk" type="number" min="100" max="2000"></label>
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="ragEnabled"> 主动检索弹幕并注入 thinking</label>
+      <label>最低分数 minScore<input id="ragMinScore" type="number" step="0.1"></label>
+      <label>topK<input id="ragTopK" type="number" min="1" max="5"></label>
+    </div>
+    <div class="row">
+      <label style="flex:2">检索测试<input id="kbQuery" type="text" placeholder="例如：粉丝叫什么"></label>
+      <button type="button" id="btnKb">检索</button>
+    </div>
+    <pre class="log" id="kbOut" style="background:#f6f3ee;color:#1c1917;min-height:4em">（结果）</pre>
+
+    <h3 style="font-size:14px;margin:16px 0 8px">自定义工具（webhook）</h3>
+    <p class="hint">模型调用时，程序会 POST <code>{"name","arguments","call_id"}</code> 到你的地址，并把响应作为工具结果回传。</p>
+    <div id="customTools"></div>
+    <button type="button" id="btnAddTool">添加自定义工具</button>
+  </section>
+  <section>
+    <h2>弹幕与欢迎规则</h2>
+    <div class="row">
+      <label>弹幕模式
+        <select id="danmakuMode">
+          <option value="mixed">mixed（默认：静默注入；有弹幕时等这句说完再回，然后回到独白）</option>
+          <option value="thinking">thinking（只静默注入）</option>
+          <option value="commentary">commentary（每批都开口）</option>
+        </select>
+      </label>
+      <label>批量间隔 ms<input id="batchIntervalMs" type="number" min="1000" step="500"></label>
+      <label>每批最多条数<input id="batchMax" type="number" min="1" max="20"></label>
+      <label>回应间隔 ms<input id="respondIntervalMs" type="number" min="0" step="1000"></label>
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="dropEmoticon"> 丢弃纯表情弹幕</label>
+      <label class="chk"><input type="checkbox" id="thankFreeGifts"> 感谢免费礼物</label>
+      <label class="chk"><input type="checkbox" id="thankFollow"> 感谢关注</label>
+    </div>
+    <div class="row">
+      <label>最短字数<input id="minLen" type="number" min="0"></label>
+      <label>最长字数<input id="maxLen" type="number" min="1"></label>
+      <label>屏蔽词（逗号或换行）<input id="blockWords" type="text" placeholder="脏话,广告"></label>
+      <label>屏蔽昵称（逗号）<input id="blockUsers" type="text"></label>
+    </div>
+    <h3 style="font-size:14px;margin:16px 0 8px">进场欢迎</h3>
+    <p class="hint">匿名连接下昵称常被打成「幻***」，或只有进场人数。有可用昵称就点名欢迎，否则用通用欢迎。十几秒内进场的合并成一句；优先级低于弹幕和礼物，不打断当前这段话。</p>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="greetEnabled"> 有人进来时打招呼</label>
+      <label class="chk"><input type="checkbox" id="greetUseNames"> 有可用昵称时点名</label>
+      <label>合并窗口 ms<input id="greetMerge" type="number" min="3000" step="1000"></label>
+      <label>两次欢迎最短间隔 ms<input id="greetInterval" type="number" min="5000" step="1000"></label>
+    </div>
+  </section>
+  <section>
+    <h2>独白话题库与提示语音文案</h2>
+    <p class="hint">话题库：你写的话题 + 内置扩展话题库（约 60 个）取并集，抽取时会避开最近用过的。一个话题至少聊几段、最多聊几段在下面「直播中控制」里可以随时调。</p>
+    <div class="row">
+      <label>话题来源
+        <select id="monoSource">
+          <option value="mixed">混合（话题列表 + 录播知识库）</option>
+          <option value="list">只用下面的话题列表</option>
+          <option value="kb">只用知识库摘要作素材</option>
+        </select>
+      </label>
+      <label>避免重复最近 N 个<input id="monoAvoid" type="number" min="1" max="30"></label>
+      <label class="chk"><input type="checkbox" id="monoBuiltin"> 同时使用内置扩展话题库</label>
+    </div>
+    <label>话题列表（一行一个，可改）<textarea id="monoTopics" style="min-height:120px"></textarea></label>
+    <h3 style="font-size:14px;margin:16px 0 8px">语音触发提示的文案（合成成语音、当麦克风上行）</h3>
+    <p class="hint">默认文案是「接着往下说」这类“继续”的话，不再是「当前没有弹幕」，模型不会把它当成收尾信号。改完文案要点「重新生成提示语音」才会写入 assets/*.pcm（用本机 Windows 语音合成，免费、不连 MOSS）。</p>
+    <div class="row">
+      <label>独白触发语音文案<input id="voiceClipText" type="text" maxlength="100"></label>
+      <label>弹幕/欢迎触发语音文案<input id="replyVoiceClipText" type="text" maxlength="100"></label>
+      <button type="button" id="btnRegenClips">重新生成提示语音</button>
+    </div>
+    <p class="status" id="clipOut"></p>
+  </section>
+  </fieldset>
+  <fieldset class="zone zoneC" id="zoneC" data-zone="C">
+    <legend>C · 直播中控制<span class="zt ok">随时可改，立即生效</span></legend>
+    <div class="lockNote ok" id="noteC">这一区的改动点「应用到直播」就会立刻作用在正在运行的进程上（不断开 MOSS 会话，不重启）。没有直播时，点它只是保存，下次开播生效。</div>
+    <div class="row"><button type="button" class="primary" id="btnApplyLive">应用到直播</button><span class="status" id="applyOut"></span></div>
+  <section>
+    <h2>视频上行（给 MOSS-Live 看）</h2>
+    <p class="hint">这是让模型「看见」你的画面（屏幕、窗口、Chrome 标签页、摄像头或本地视频），不是把画面推到 B 站。对外直播的画面和推流仍由 OBS 负责。直播过程中改来源、开关视频，点「保存」就会立刻应用到当前会话，不用重启。连接时会预先协商视频通道，方便中途打开。</p>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="videoEnabled"> 启用视频上行</label>
+      <label>来源
+        <select id="videoSource">
+          <option value="screen">屏幕（整桌面）</option>
+          <option value="window">窗口</option>
+          <option value="chrome-tab">Chrome 标签页</option>
+          <option value="camera">摄像头（dshow）</option>
+          <option value="file">本地视频文件</option>
+        </select>
+      </label>
+      <label id="wrapCamera">摄像头设备<select id="cameraDevice"><option value="">（先点「刷新设备」）</option></select></label>
+      <label id="wrapWindow">要采集的窗口<select id="windowTitle"><option value="">（先点「刷新窗口 / 标签页」）</option></select></label>
+      <label id="wrapChromeTab">Chrome 标签页<select id="chromeTab"><option value="">（先点「刷新窗口 / 标签页」）</option></select></label>
+      <label id="wrapWindowMethod">采集方式
+        <select id="windowMethod">
+          <option value="desktop-crop">桌面裁剪（推荐，避免黑屏）</option>
+          <option value="title">按窗口标题（部分窗口会黑屏）</option>
+        </select>
+      </label>
+      <label>编码偏好
+        <select id="videoCodec">
+          <option value="vp8">vp8（推荐）</option>
+          <option value="vp9">vp9</option>
+        </select>
+      </label>
+      <label>帧率 fps<input id="videoFps" type="number" min="1" max="30"></label>
+    </div>
+    <div class="row" id="wrapFile">
+      <label style="flex:2">本地视频路径<input id="videoFilePath" type="text" placeholder="例如 D:\videos\clip.mp4"></label>
+      <button type="button" id="btnBrowseFile">浏览…</button>
+      <label class="chk"><input type="checkbox" id="videoFileLoop" checked> 循环播放</label>
+      <label class="chk"><input type="checkbox" id="videoFileAudio" checked> 同时上行视频声轨</label>
+    </div>
+    <p class="hint" id="videoSourceHint"></p>
+    <div class="row">
+      <button type="button" id="btnDevices">刷新设备列表</button>
+      <button type="button" id="btnRefreshWindows">刷新窗口 / 标签页</button>
+      <button type="button" id="btnChromeDebug">用调试端口启动 Chrome</button>
+      <button type="button" id="btnProbe">测试采集 2 秒（不连 MOSS）</button>
+    </div>
+    <pre class="log" id="videoOut" style="background:#f6f3ee;color:#1c1917;min-height:3em">（设备 / 测试结果）</pre>
+  </section>
+  <section>
+    <h2>音频上行（让模型听见）</h2>
+    <p class="hint">来源声音：本地视频的声轨（视频来源选「本地视频」并勾选声轨时自动发送）；窗口 / Chrome 标签页 / 整桌面：采集「播放设备」正在播放的系统声音（WASAPI 环回，<strong>绝不采集 CABLE</strong>，模型自己说话时会暂停采集防回灌）。麦克风：独立开关，可和来源声音同时开（混音）。语音触发提示（独白/弹幕/手动/定时）播放时，来源声音和麦克风都会让位，提示优先。</p>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="micEnabled"> 开启麦克风（关闭则持续上行静音）</label>
+      <label>麦克风设备<select id="micDevice"><option value="">（未选择）</option></select></label>
+      <button type="button" id="btnRefreshAudio" title="重新扫描已插入的麦克风和播放设备">刷新设备</button>
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="sourceAudio"> 把窗口/标签页/桌面的系统声音上行给模型</label>
+      <label>采集哪个播放设备<select id="loopbackDevice"><option value="">默认播放设备（自动避开 CABLE）</option></select></label>
+      <button type="button" id="btnRefreshLoop">刷新设备</button>
+    </div>
+    <p class="hint warnhint">声音要从扬声器/耳机里放出来才能被采集。如果 Windows 默认播放设备设成了 CABLE Input，系统声音采集会拒绝工作（那样会把模型下行回灌）。</p>
+    <p class="status" id="audioLive">（直播中会显示实际采集状态）</p>
+  </section>
+  <section>
+    <h2>手动 / 定时语音提示</h2>
+    <p class="hint">把一句话用本机语音合成，当作「有人对她说了一句话」上行给 MOSS（先写 thinking，再放语音），服务端走正常用户轮次、ID 有效，不会像 commentary 那样超时。文字可以自己写，或点下面的预设。</p>
+    <div class="row">
+      <label style="flex:3">提示文字（≤200 字）<input id="pushText" type="text" maxlength="200" placeholder="例如：继续说，你自己怎么看？"></label>
+      <button type="button" class="good" id="btnPush">现在推送一次</button>
+    </div>
+    <div class="row" id="presetRow"></div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="pulseEnabled"> 定时自动推送</label>
+      <label>间隔（秒，10–3600）<input id="pulseInterval" type="number" min="10" max="3600" step="5"></label>
+      <label>选择方式<select id="pulseMode"><option value="cycle">按顺序轮流</option><option value="random">随机</option></select></label>
+      <button type="button" id="btnPulseStart">开始定时</button>
+      <button type="button" id="btnPulseStop" class="danger">停止定时</button>
+    </div>
+    <label>定时提示文字（一行一条；也是上面的预设）<textarea id="pulseTexts" style="min-height:110px"></textarea></label>
+    <p class="status" id="pulseOut"></p>
+  </section>
+  <section>
+    <h2>独白控制</h2>
+    <p class="hint">独白现在会在一个话题里连续聊「最少～最多」段：每段换一个角度（接着上一句、说自己的观点、举例、吐槽……），不收尾；到点后用一两句过渡自然换题，不会 2 段就换。</p>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="monoEnabled"> 开启独白（关掉后她只回应弹幕/提示）</label>
+      <label>触发方式
+        <select id="monoTrigger"><option value="voice">语音上行（推荐）</option><option value="commentary">commentary（可能超时）</option></select>
+      </label>
+      <label>弹幕/欢迎触发
+        <select id="replyTrigger"><option value="voice">语音上行（推荐）</option><option value="commentary">commentary（可能超时）</option></select>
+      </label>
+      <label>说完后空档 ms<input id="monoIdle" type="number" min="1000" step="500"></label>
+      <label>每个话题至少聊几段<input id="monoMinSeg" type="number" min="1" max="20"></label>
+      <label>每个话题最多聊几段<input id="monoMaxSeg" type="number" min="1" max="30"></label>
+    </div>
+  </section>
+  </fieldset>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const DEFAULT_PULSE_TEXTS = ['继续说，把刚才的话题再展开讲讲。','你自己是怎么想的？说说你真实的看法吧。','接着刚才的聊，顺便讲个相关的小故事。','直播间有点安静，你想到什么就聊什么吧。','换个角度再说说刚才的内容，然后自然引到下一个话题。'];
+let liveRunning = false;
+let state = null;
+
+function show(type, text) { $('msg').innerHTML = text ? `<div class="banner ${type}">${esc(text)}</div>` : ''; }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function count(el, box, max) { const n = [...el.value].length; box.textContent = `${n} / ${max}`; box.style.color = n > max ? 'var(--err)' : ''; }
+
+function fillVoices(list, current) {
+  const sel = $('voice');
+  sel.innerHTML = list.map((v) => `<option value="${esc(v.id)}">${esc(v.name)} · ${esc(v.note)}</option>`).join('') + `<option value="">（自定义）</option>`;
+  if (list.some((v) => v.id === current)) { sel.value = current; $('voiceCustom').value = ''; }
+  else { sel.value = ''; $('voiceCustom').value = current || ''; }
+}
+
+function renderBuiltin(cfg, defs) {
+  const b = cfg.tools?.builtin || {};
+  $('builtinTools').innerHTML = defs.map((t) => {
+    const on = b[t.name] !== false;
+    return `<label class="chk"><input type="checkbox" data-builtin="${esc(t.name)}" ${on?'checked':''}> <strong>${esc(t.name)}</strong>　<span class="hint">${esc(t.description)}</span></label>`;
+  }).join('');
+}
+
+function customCard(t = {}) {
+  const div = document.createElement('div');
+  div.className = 'tool';
+  div.innerHTML = `
+    <div class="row">
+      <label class="chk"><input type="checkbox" data-f="enabled" ${t.enabled===false?'':'checked'}> 启用</label>
+      <label>名称<input data-f="name" type="text" value="${esc(t.name||'')}" placeholder="get_foo"></label>
+      <label>webhook URL<input data-f="webhookUrl" type="text" value="${esc(t.webhookUrl||t.url||'')}" placeholder="http://127.0.0.1:9000/tool"></label>
+      <label>模式
+        <select data-f="execution_mode">
+          <option value="sync" ${(!t.execution_mode||t.execution_mode==='sync')?'selected':''}>sync（2 秒内返回）</option>
+          <option value="async_query" ${t.execution_mode==='async_query'?'selected':''}>async_query</option>
+          <option value="async_effect" ${t.execution_mode==='async_effect'?'selected':''}>async_effect</option>
+        </select>
+      </label>
+    </div>
+    <label>描述<input data-f="description" type="text" value="${esc(t.description||'')}"></label>
+    <label>参数 JSON Schema<textarea data-f="parameters" style="min-height:80px">${esc(JSON.stringify(t.parameters || {type:'object',properties:{}}, null, 2))}</textarea></label>
+    <button type="button" class="danger" data-del>删除</button>`;
+  div.querySelector('[data-del]').onclick = () => div.remove();
+  return div;
+}
+
+function readCustomTools() {
+  return [...$('customTools').children].map((el) => {
+    const g = (f) => el.querySelector(`[data-f="${f}"]`);
+    let parameters = { type: 'object', properties: {} };
+    try { parameters = JSON.parse(g('parameters').value || '{}'); } catch { throw new Error(`工具 ${g('name').value} 的参数 JSON 无法解析`); }
+    return {
+      enabled: g('enabled').checked,
+      name: g('name').value.trim(),
+      description: g('description').value.trim(),
+      webhookUrl: g('webhookUrl').value.trim(),
+      execution_mode: g('execution_mode').value,
+      parameters,
+    };
+  });
+}
+
+function splitList(s) { return String(s||'').split(/[,，\n]/).map((x)=>x.trim()).filter(Boolean); }
+
+function gatherConfig() {
+  const voice = $('voiceCustom').value.trim() || $('voice').value;
+  const builtin = {};
+  for (const el of document.querySelectorAll('[data-builtin]')) builtin[el.dataset.builtin] = el.checked;
+  return {
+    roomId: Number($('roomId').value),
+    voice,
+    maxRunMinutes: Number($('maxRunMinutes').value),
+    persona: { name: $('personaName').value.trim(), aliases: splitList($('personaAliases').value), promptFile: state.config?.persona?.promptFile || 'persona.md' },
+    tools: { builtin, custom: readCustomTools() },
+    kb: {
+      enabled: $('kbEnabled').checked,
+      backend: $('kbBackend').value,
+      topK: Number($('kbTopK').value),
+      local: { ...(state.config?.kb?.local||{}), dir: $('kbDir').value.trim() || 'kb', chunkChars: Number($('kbChunk').value) || 700 },
+      http: { ...(state.config?.kb?.http||{}), url: $('kbUrl').value.trim() },
+    },
+    video: {
+      enabled: $('videoEnabled').checked,
+      source: $('videoSource').value,
+      cameraDevice: $('cameraDevice').value,
+      windowTitle: windowFields().windowTitle,
+      windowProcess: windowFields().windowProcess,
+      chromeTabTitle: windowFields().chromeTabTitle,
+      chromeTargetId: windowFields().chromeTargetId,
+      windowMethod: $('windowMethod').value || 'desktop-crop',
+      filePath: $('videoFilePath').value.trim(),
+      fileLoop: $('videoFileLoop').checked,
+      fileAudio: $('videoFileAudio').checked,
+      codecs: [$('videoCodec').value],
+      fps: Number($('videoFps').value) || 10,
+    },
+    audio: { ...(state.config?.audio||{}), micEnabled: $('micEnabled').checked, micDevice: $('micDevice').value, sourceAudio: $('sourceAudio').checked, loopbackDevice: $('loopbackDevice').value, output: $('audioOutput').value, outputDevice: $('outputDevice').value },
+    bridge: {
+      ...(state.config?.bridge||{}),
+      danmakuMode: $('danmakuMode').value,
+      batchIntervalMs: Number($('batchIntervalMs').value),
+      batchMax: Number($('batchMax').value),
+      respondIntervalMs: Number($('respondIntervalMs').value),
+      thankFreeGifts: $('thankFreeGifts').checked,
+      thankFollow: $('thankFollow').checked,
+      filter: {
+        ...(state.config?.bridge?.filter||{}),
+        dropEmoticon: $('dropEmoticon').checked,
+        minLen: Number($('minLen').value),
+        maxLen: Number($('maxLen').value),
+        blockWords: splitList($('blockWords').value),
+        blockUsers: splitList($('blockUsers').value),
+      },
+      proactiveRag: {
+        ...(state.config?.bridge?.proactiveRag||{}),
+        enabled: $('ragEnabled').checked,
+        minScore: Number($('ragMinScore').value),
+        topK: Number($('ragTopK').value),
+      },
+      monologue: {
+        ...(state.config?.bridge?.monologue||{}),
+        enabled: $('monoEnabled').checked,
+        trigger: $('monoTrigger').value,
+        replyTrigger: $('replyTrigger').value,
+        idleGapMs: Number($('monoIdle').value),
+        topicSource: $('monoSource').value,
+        avoidRepeatN: Number($('monoAvoid').value),
+        useBuiltinTopics: $('monoBuiltin').checked,
+        minSegmentsOnTopic: Number($('monoMinSeg').value) || 4,
+        maxSegmentsOnTopic: Number($('monoMaxSeg').value) || 8,
+        voiceClipText: $('voiceClipText').value.trim(),
+        replyVoiceClipText: $('replyVoiceClipText').value.trim(),
+        topics: $('monoTopics').value.split(/\n/).map((x)=>x.trim()).filter(Boolean),
+      },
+      pulse: {
+        ...(state.config?.bridge?.pulse||{}),
+        enabled: $('pulseEnabled').checked,
+        intervalSec: Number($('pulseInterval').value) || 90,
+        mode: $('pulseMode').value,
+        texts: $('pulseTexts').value.split(/\n/).map((x)=>x.trim()).filter(Boolean),
+      },
+      greetEntry: {
+        ...(state.config?.bridge?.greetEntry||{}),
+        enabled: $('greetEnabled').checked,
+        useNames: $('greetUseNames').checked,
+        mergeWindowMs: Number($('greetMerge').value),
+        minIntervalMs: Number($('greetInterval').value),
+      },
+    },
+  };
+}
+
+function applyState(s) {
+  state = s;
+  const c = s.config;
+  $('roomId').value = c.roomId ?? 0;
+  fillVoices(s.voices, c.voice);
+  $('maxRunMinutes').value = c.maxRunMinutes ?? 120;
+  $('persona').value = s.persona || '';
+  $('instructions').value = s.instructions || '';
+  $('personaName').value = c.persona?.name || '';
+  $('personaAliases').value = (c.persona?.aliases || []).join('，');
+  count($('persona'), $('personaCount'), 8000);
+  count($('instructions'), $('instCount'), 16000);
+  renderBuiltin(c, s.builtinTools);
+  $('kbEnabled').checked = c.kb?.enabled !== false;
+  $('kbBackend').value = c.kb?.backend || 'local';
+  $('kbDir').value = c.kb?.local?.dir || 'kb';
+  $('kbUrl').value = c.kb?.http?.url || '';
+  $('kbTopK').value = c.kb?.topK ?? 3;
+  $('kbChunk').value = c.kb?.local?.chunkChars ?? 700;
+  $('ragEnabled').checked = c.bridge?.proactiveRag?.enabled !== false;
+  $('ragMinScore').value = c.bridge?.proactiveRag?.minScore ?? 12;
+  $('ragTopK').value = c.bridge?.proactiveRag?.topK ?? 2;
+  $('customTools').innerHTML = '';
+  (c.tools?.custom || []).forEach((t) => $('customTools').appendChild(customCard(t)));
+  $('videoEnabled').checked = !!c.video?.enabled;
+  const vsrc = c.video?.source;
+  $('videoSource').value = ['camera','screen','window','chrome-tab','image','file'].includes(vsrc) ? vsrc : 'screen';
+  $('windowMethod').value = c.video?.windowMethod === 'title' ? 'title' : 'desktop-crop';
+  $('videoCodec').value = (c.video?.codecs && c.video.codecs[0]) || 'vp8';
+  $('videoFps').value = c.video?.fps ?? 10;
+  $('videoFilePath').value = c.video?.filePath || '';
+  $('videoFileLoop').checked = c.video?.fileLoop !== false;
+  $('videoFileAudio').checked = c.video?.fileAudio !== false;
+  window.__wantedWindowKey = c.video?.windowProcess ? (c.video.windowProcess + '||' + (c.video.windowTitle || '')) : (c.video?.windowTitle || '');
+  window.__wantedChromeTab = c.video?.chromeTargetId
+    ? ('cdp||' + c.video.chromeTargetId + '||' + (c.video.windowProcess || '') + '||' + (c.video.chromeTabTitle || c.video.windowTitle || ''))
+    : (c.video?.windowTitle ? ('win||' + (c.video.windowProcess || '') + '||' + c.video.windowTitle) : '');
+  syncVideoSourceUI();
+  $('micEnabled').checked = !!c.audio?.micEnabled;
+  $('audioOutput').value = c.audio?.output || 'wasapi';
+  // outputDevice 在刷新设备列表时填入选项后再设置
+  window.__wantedOutputDevice = c.audio?.outputDevice || '';
+
+  $('danmakuMode').value = c.bridge?.danmakuMode || 'mixed';
+  $('batchIntervalMs').value = c.bridge?.batchIntervalMs ?? 8000;
+  $('batchMax').value = c.bridge?.batchMax ?? 8;
+  $('respondIntervalMs').value = c.bridge?.respondIntervalMs ?? 15000;
+  $('dropEmoticon').checked = c.bridge?.filter?.dropEmoticon !== false;
+  $('thankFreeGifts').checked = !!c.bridge?.thankFreeGifts;
+  $('thankFollow').checked = !!c.bridge?.thankFollow;
+  $('minLen').value = c.bridge?.filter?.minLen ?? 1;
+  $('maxLen').value = c.bridge?.filter?.maxLen ?? 60;
+  $('blockWords').value = (c.bridge?.filter?.blockWords || []).join('，');
+  $('blockUsers').value = (c.bridge?.filter?.blockUsers || []).join('，');
+  const mo = c.bridge?.monologue || {};
+  $('monoEnabled').checked = mo.enabled !== false;
+  $('monoTrigger').value = mo.trigger === 'commentary' ? 'commentary' : 'voice';
+  $('replyTrigger').value = (mo.replyTrigger || mo.trigger) === 'commentary' ? 'commentary' : 'voice';
+  $('monoIdle').value = mo.idleGapMs ?? 4500;
+  $('monoSource').value = mo.topicSource || 'mixed';
+  $('monoAvoid').value = mo.avoidRepeatN ?? 4;
+  $('monoTopics').value = (mo.topics && mo.topics.length ? mo.topics : []).join('\n');
+  $('monoBuiltin').checked = mo.useBuiltinTopics !== false;
+  $('monoMinSeg').value = mo.minSegmentsOnTopic ?? 4;
+  $('monoMaxSeg').value = mo.maxSegmentsOnTopic ?? 8;
+  $('voiceClipText').value = mo.voiceClipText || '接着往下说，讲讲你自己的想法吧。';
+  $('replyVoiceClipText').value = mo.replyVoiceClipText || '有弹幕了，回一下，然后接着刚才的话题继续。';
+  $('sourceAudio').checked = !!c.audio?.sourceAudio;
+  window.__wantedLoopback = c.audio?.loopbackDevice || '';
+  const pu = c.bridge?.pulse || {};
+  $('pulseEnabled').checked = !!pu.enabled;
+  $('pulseInterval').value = pu.intervalSec ?? 90;
+  $('pulseMode').value = pu.mode === 'random' ? 'random' : 'cycle';
+  $('pulseTexts').value = (pu.texts && pu.texts.length ? pu.texts : DEFAULT_PULSE_TEXTS).join('\n');
+  renderPresets();
+  const ge = c.bridge?.greetEntry || {};
+  $('greetEnabled').checked = ge.enabled !== false;
+  $('greetUseNames').checked = ge.useNames !== false;
+  $('greetMerge').value = ge.mergeWindowMs ?? 15000;
+  $('greetInterval').value = ge.minIntervalMs ?? 45000;
+  renderKey(s.key);
+  renderLive(s.live);
+}
+
+function renderKey(k) {
+  if (!k.set) $('keyHint').textContent = 'MOSS_API_KEY：未设置。可在下方写入 .env，或先用 dry-run。';
+  else {
+    const src = k.source === 'env-file' ? '.env 文件' : '环境变量';
+    $('keyHint').textContent = `MOSS_API_KEY：已设置（末四位 ${k.last4}，来源：${src}）` + (k.processOverridesFile ? '。注意：系统/用户环境变量优先于 .env。' : '');
+  }
+}
+
+function renderLive(l) {
+  if (!l) return;
+  let hint = l.running ? `直播进程运行中 pid=${l.pid} 模式=${l.mode || 'live'}` : (l.exitCode != null ? `已停止（退出码 ${l.exitCode}）` : '直播未运行');
+  const ctl = l.control || {};
+  const v = ctl.video;
+  if (l.running && v) {
+    hint += v.enabled
+      ? `；视频上行已开（${v.source || ''}${v.capturing ? '，采集中' : ''}）`
+      : '；视频上行关闭（可在本页保存后立刻打开，不用重启）';
+  } else if (l.running && ctl.available === false) {
+    hint += '；当前进程还不支持直播中切视频（需重启一次直播）';
+  }
+  if (l.running && ctl.audio) {
+    const a = ctl.audio;
+    $('audioLive').textContent = `实际状态：麦克风${a.micEnabled ? '开（' + (a.micDevice || '') + '）' : '关'}；本地视频声轨${a.fileAudioActive ? '发送中' : '未发送'}；系统声音${a.loopbackActive ? '采集中（' + a.loopbackDeviceName + '，已累计 ' + Math.round(a.loopbackBytes / 32000) + ' 秒）' : (a.loopbackError ? '失败：' + a.loopbackError : '未开启')}`;
+  }
+  if (l.running && ctl.pulse) {
+    const p = ctl.pulse;
+    $('pulseOut').textContent = `定时：${p.running ? '运行中，每 ' + p.intervalSec + ' 秒一次' : '已停止'}；已定时推送 ${p.count} 次，手动/定时共 ${p.pushed} 次${p.lastText ? '；最近一句：' + p.lastText : ''}`;
+  }
+  setLocked(!!l.running);
+  $('liveHint').textContent = hint;
+  $('logs').textContent = (l.logs && l.logs.length) ? l.logs.join('\n') : '（暂无日志）';
+  $('logs').scrollTop = $('logs').scrollHeight;
+}
+
+function setLocked(on) {
+  liveRunning = on;
+  for (const id of ['zoneA', 'zoneB']) $(id).disabled = on;
+  $('zoneState').textContent = on ? '直播进行中：A、B 区已锁定，只有 C 区可改并立即生效' : '未开播：A/B/C 都可以改';
+  $('btnSave').textContent = on ? '保存并应用 C 区' : '保存';
+  $('btnPush').disabled = !on; $('btnPulseStart').disabled = false;
+}
+function renderPresets() {
+  const lines = $('pulseTexts').value.split(/\n/).map((x) => x.trim()).filter(Boolean);
+  $('presetRow').innerHTML = lines.slice(0, 8).map((t, i) => `<button type="button" data-preset="${i}">${esc(t.length > 16 ? t.slice(0, 16) + '…' : t)}</button>`).join('');
+  for (const b of $('presetRow').querySelectorAll('[data-preset]')) b.onclick = () => { $('pushText').value = lines[Number(b.dataset.preset)]; };
+}
+$('pulseTexts').addEventListener('input', renderPresets);
+
+function gatherLive() {
+  const c = gatherConfig();
+  const a = c.audio, m = c.bridge.monologue;
+  return {
+    video: c.video,
+    audio: { micEnabled: a.micEnabled, micDevice: a.micDevice, sourceAudio: a.sourceAudio, loopbackDevice: a.loopbackDevice },
+    monologue: { enabled: m.enabled, trigger: m.trigger, replyTrigger: m.replyTrigger, idleGapMs: m.idleGapMs, minSegmentsOnTopic: m.minSegmentsOnTopic, maxSegmentsOnTopic: m.maxSegmentsOnTopic },
+    pulse: c.bridge.pulse,
+  };
+}
+async function applyLive(extra) {
+  const body = { ...gatherLive(), ...(extra || {}) };
+  const r = await api('/api/live/apply', { method: 'POST', body: JSON.stringify(body) });
+  $('applyOut').textContent = r.message || '';
+  return r;
+}
+
+async function api(path, opt) {
+  const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opt });
+  const text = await r.text();
+  let data; try { data = JSON.parse(text); } catch { throw new Error(text || r.status); }
+  if (!r.ok) throw new Error(data.error || (data.errors && data.errors.join('；')) || text);
+  return data;
+}
+
+async function reload() { const s = await api('/api/state'); applyState(s); }
+
+$('persona').addEventListener('input', () => count($('persona'), $('personaCount'), 8000));
+$('instructions').addEventListener('input', () => count($('instructions'), $('instCount'), 16000));
+$('btnAddTool').onclick = () => $('customTools').appendChild(customCard({ enabled: true }));
+
+$('btnSave').onclick = async () => {
+  if (liveRunning) { try { const r = await applyLive(); show(r.applied ? 'ok' : 'warn', r.message); } catch (e) { show('err', e.message); } return; }
+  try {
+    const config = gatherConfig();
+    const r = await api('/api/save', { method: 'POST', body: JSON.stringify({ config, persona: $('persona').value, instructions: $('instructions').value }) });
+    show(r.restartNeeded ? 'warn' : 'ok', r.message);
+    await reload();
+  } catch (e) { show('err', e.message); }
+};
+
+$('btnKey').onclick = async () => {
+  try {
+    const r = await api('/api/key', { method: 'POST', body: JSON.stringify({ key: $('newKey').value }) });
+    $('newKey').value = '';
+    renderKey(r.key);
+    show(r.key.processOverridesFile ? 'warn' : 'ok', r.message);
+  } catch (e) { show('err', e.message); }
+};
+
+$('btnStart').onclick = async () => {
+  try {
+    await api('/api/save', { method: 'POST', body: JSON.stringify({ config: gatherConfig(), persona: $('persona').value, instructions: $('instructions').value }) }).catch(()=>{});
+    const r = await api('/api/live/start', { method: 'POST', body: JSON.stringify({ mode: $('runMode').value }) });
+    show('ok', `已启动（${r.mode}）`);
+    renderLive(r.live);
+  } catch (e) { show('err', e.message); }
+};
+$('btnStop').onclick = async () => {
+  try { const r = await api('/api/live/stop', { method: 'POST', body: '{}' }); show('ok', '已发送停止'); renderLive(r.live); }
+  catch (e) { show('err', e.message); }
+};
+
+$('btnKb').onclick = async () => {
+  try {
+    const r = await api('/api/kb-search', { method: 'POST', body: JSON.stringify({ query: $('kbQuery').value }) });
+    $('kbOut').textContent = r.text || JSON.stringify(r.hits, null, 2);
+  } catch (e) { $('kbOut').textContent = e.message; }
+};
+
+function fillDeviceSelect(sel, list, current, extra) {
+  const extras = extra || [];
+  const names = list.map((n) => typeof n === 'string' ? n : n);
+  const cur = sel.value || current || '';
+  if (document.activeElement === sel) {
+    const existing = new Set([...sel.options].map((o) => o.value));
+    for (const o of extras.concat(names.map((n) => ({ value:n, label:n })))) {
+      const v = o.value, label = o.label || o.value;
+      if (!existing.has(v)) {
+        const opt = document.createElement('option');
+        opt.value = v; opt.textContent = label;
+        sel.appendChild(opt);
+      }
+    }
+    return;
+  }
+  sel.innerHTML = extras.concat(names.map((n) => ({ value:n, label:n }))).map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+  if (cur) sel.value = cur;
+}
+
+let devicesRefreshing = false;
+let lastDevicesAt = 0;
+async function refreshDevices(opts = {}) {
+  const force = !!opts.force;
+  if (devicesRefreshing) return;
+  if (!force && Date.now() - lastDevicesAt < 1500) return;
+  devicesRefreshing = true;
+  const out = $('videoOut');
+  if (!opts.quiet) out.textContent = '正在刷新设备列表…';
+  try {
+    const d = await api('/api/devices?t=' + Date.now());
+    lastDevicesAt = Date.now();
+    fillDeviceSelect($('micDevice'), d.audio, state.config?.audio?.micDevice, [{value:'', label:'（不使用 / 未选择）'}]);
+    fillDeviceSelect($('cameraDevice'), d.video, state.config?.video?.cameraDevice, [{value:'', label:'（未选择）'}]);
+    const play = (d.playback || []).map((x) => {
+      const tags = [];
+      if (x.cableInput || /cable input/i.test(x.name || '')) tags.push('推荐');
+      if (x.isDefault) tags.push('系统默认');
+      const name = x.name || x;
+      return { value: name, label: tags.length ? `${name}  [${tags.join('，')}]` : name };
+    });
+    const sel = $('outputDevice');
+    const wanted = sel.value || window.__wantedOutputDevice || state.config?.audio?.outputDevice || '';
+    const extras = [{ value:'', label:'自动：CABLE Input（若存在）' }];
+    if (document.activeElement === sel) {
+      const existing = new Set([...sel.options].map((o) => o.value));
+      for (const o of extras.concat(play)) {
+        if (!existing.has(o.value)) {
+          const opt = document.createElement('option');
+          opt.value = o.value; opt.textContent = o.label;
+          sel.appendChild(opt);
+        }
+      }
+    } else {
+      sel.innerHTML = extras.concat(play).map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+      if (wanted) sel.value = wanted;
+    }
+    window.__wantedOutputDevice = sel.value;
+    const playLines = (d.playback || []).map((x) => `${x.name}${x.isDefault ? '  [系统默认]' : ''}${x.cableInput ? '  [推荐 CABLE Input]' : ''}`).join('\n  ') || '（未检测到）';
+    out.textContent = `麦克风：${d.audio.join('、') || '（未检测到）'}\n摄像头：${d.video.join('、') || '（未检测到）'}\n屏幕：${d.screen}\n播放设备（WASAPI）：\n  ${playLines}${d.playbackDefault ? '\n系统默认输出：' + d.playbackDefault : ''}${d.playbackError ? '\n播放设备列表失败：' + d.playbackError : ''}`;
+  } catch (e) {
+    if (!opts.quiet) out.textContent = e.message;
+  } finally {
+    devicesRefreshing = false;
+  }
+}
+$('btnDevices').onclick = () => { refreshDevices({ force: true }); if ($('videoSource').value === 'window' || $('videoSource').value === 'chrome-tab') refreshWindows({ force: true, quiet: true }); };
+$('btnRefreshAudio').onclick = () => refreshDevices({ force: true });
+window.addEventListener('focus', () => refreshDevices());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDevices(); });
+
+$('btnTestTone').onclick = async () => {
+  const out = $('videoOut');
+  out.textContent = '试音中（写入所选播放设备 1 秒，不连 MOSS）…';
+  try {
+    const r = await api('/api/audio/test-tone', { method: 'POST', body: JSON.stringify({ device: $('outputDevice').value, volume: 80 }) });
+    if (!r.ok) { out.textContent = '试音失败：' + (r.error || '未知错误'); show('err', '试音失败'); return; }
+    out.textContent = `试音完成：写入「${r.device}」\nCABLE Input 电平 ${r.peakTarget}，CABLE Output 电平 ${r.peakCableOut}，扬声器电平 ${r.peakSpeakers}\n系统默认输出：${r.defaultDevice || '（未知）'}\n${r.hint || ''}`;
+    show('ok', r.cableInput && r.peakSpeakers < 0.05 ? '试音已写入 CABLE Input，扬声器不出声是正常的' : '试音完成');
+  } catch (e) { out.textContent = e.message; show('err', e.message); }
+};
+
+function parseWindowKey(v) {
+  const s = String(v || '');
+  const i = s.indexOf('||');
+  if (i < 0) return { processName: '', title: s };
+  return { processName: s.slice(0, i), title: s.slice(i + 2) };
+}
+function parseChromeTabValue(v) {
+  const p = String(v || '').split('||');
+  if (p[0] === 'cdp') return { kind: 'cdp', targetId: p[1] || '', processName: p[2] || '', title: p.slice(3).join('||') };
+  if (p[0] === 'win') return { kind: 'win', processName: p[1] || '', title: p.slice(2).join('||') };
+  return { kind: 'win', processName: '', title: String(v || '') };
+}
+function windowFields() {
+  const src = $('videoSource').value;
+  if (src === 'chrome-tab') {
+    const k = parseChromeTabValue($('chromeTab').value);
+    const tabTitle = k.title.replace(/ - Google Chrome$| - Chrome$| - Chromium$| - Brave$/, '');
+    return { windowTitle: k.title, windowProcess: k.processName, chromeTabTitle: tabTitle, chromeTargetId: k.targetId || '' };
+  }
+  const k = parseWindowKey($('windowTitle').value);
+  return { windowTitle: k.title, windowProcess: k.processName, chromeTabTitle: '', chromeTargetId: '' };
+}
+function syncVideoSourceUI() {
+  const src = $('videoSource').value;
+  const winLike = src === 'window' || src === 'chrome-tab';
+  $('wrapCamera').style.display = src === 'camera' ? '' : 'none';
+  $('wrapWindow').style.display = src === 'window' ? '' : 'none';
+  $('wrapChromeTab').style.display = src === 'chrome-tab' ? '' : 'none';
+  $('wrapWindowMethod').style.display = winLike ? '' : 'none';
+  $('wrapFile').style.display = src === 'file' ? '' : 'none';
+  $('btnRefreshWindows').style.display = winLike ? '' : 'none';
+  $('btnChromeDebug').style.display = src === 'chrome-tab' ? '' : 'none';
+  const hints = {
+    screen: '抓取整张桌面（主显示器）。直播中改来源或开关，点保存即可立刻生效。',
+    camera: '用 DirectShow 打开所选摄像头。直播中改设备或开关，点保存即可立刻生效。',
+    window: '采集所选窗口在桌面上的区域。窗口需要可见、不要最小化或被完全挡住。移动窗口后会自动跟着裁剪。直播中更换窗口，点保存即可立刻生效。',
+    'chrome-tab': '默认列出每个 Chrome 窗口当前正在显示的标签（从窗口标题读取，不用改启动方式）。若要列出后台标签，需先完全退出 Chrome，再点「用调试端口启动 Chrome」；采集后台标签时会把它切到前台。直播中更换标签，点保存即可立刻生效。',
+    image: '循环发送配置里的静态图。',
+    file: '按实时速度播放本地视频，画面走屏幕上行。勾选「同时上行视频声轨」后，声音会作为麦克风上行（16 kHz）给模型听。独白/弹幕的提示音优先，提示音播放期间会暂停传送视频声音，播完再继续。可选择循环，或播完暂停。',
+  };
+  $('videoSourceHint').textContent = hints[src] || '';
+}
+$('videoSource').onchange = () => { syncVideoSourceUI(); if ($('videoSource').value === 'window' || $('videoSource').value === 'chrome-tab') refreshWindows({ force: true }); };
+
+let windowsRefreshing = false;
+async function refreshWindows(opts = {}) {
+  if (windowsRefreshing) return;
+  windowsRefreshing = true;
+  const out = $('videoOut');
+  if (!opts.quiet) out.textContent = '正在刷新窗口 / 标签页…';
+  try {
+    const d = await api('/api/video/sources?t=' + Date.now());
+    const wins = d.windows || [];
+    const winExtras = [{ value: '', label: '（未选择）' }];
+    const wantedWin = $('windowTitle').value || window.__wantedWindowKey || '';
+    if (wantedWin && !wins.some((w) => (w.processName + '||' + w.title) === wantedWin)) {
+      const k = parseWindowKey(wantedWin);
+      winExtras.push({ value: wantedWin, label: (k.title || wantedWin) + '（已保存，当前未见）' });
+    }
+    const winSel = $('windowTitle');
+    const winNames = wins.map((w) => ({ value: w.processName + '||' + w.title, label: (w.title || '(无标题)') + (w.processName ? '  [' + w.processName + ']' : '') }));
+    fillKeyedSelect(winSel, winNames, wantedWin, winExtras);
+    window.__wantedWindowKey = winSel.value;
+
+    const tabs = d.chromeTabs || [];
+    const tabExtras = [{ value: '', label: '（未选择）' }];
+    const wantedTab = $('chromeTab').value || window.__wantedChromeTab || '';
+    const tabNames = tabs.map((tb) => {
+      const bits = [tb.title || '(无标题)'];
+      if (tb.active === false) bits.push('后台');
+      if (tb.url) bits.push(tb.url.length > 48 ? tb.url.slice(0, 48) + '…' : tb.url);
+      return { value: tb.id, label: bits.join('  ·  ') };
+    });
+    if (wantedTab && !tabNames.some((o) => o.value === wantedTab)) {
+      const k = parseChromeTabValue(wantedTab);
+      tabExtras.push({ value: wantedTab, label: (k.title || wantedTab) + '（已保存，当前未见）' });
+    }
+    fillKeyedSelect($('chromeTab'), tabNames, wantedTab, tabExtras);
+    window.__wantedChromeTab = $('chromeTab').value;
+
+    const dbg = d.chromeDebug || {};
+    const winLines = wins.slice(0, 12).map((w) => `${w.title}  [${w.processName || ''}]  ${w.w}x${w.h}`).join('\n  ') || '（未检测到）';
+    const tabLines = tabs.map((tb) => `${tb.title}${tb.active === false ? '  [后台]' : ''}${tb.url ? '  ' + tb.url : ''}`).join('\n  ') || '（未检测到 Chrome 窗口）';
+    out.textContent = `窗口（${wins.length}）：\n  ${winLines}${d.windowsError ? '\n列出窗口失败：' + d.windowsError : ''}\nChrome 标签（${tabs.length}）：\n  ${tabLines}\n${dbg.available ? '调试端口：127.0.0.1:' + dbg.port + (dbg.browser ? '  ' + dbg.browser : '') : (dbg.hint || '未使用调试端口，仅显示当前可见标签。')}`;
+  } catch (e) {
+    if (!opts.quiet) out.textContent = e.message;
+  } finally {
+    windowsRefreshing = false;
+  }
+}
+function fillKeyedSelect(sel, items, current, extras) {
+  const cur = sel.value || current || '';
+  const all = (extras || []).concat(items || []);
+  if (document.activeElement === sel) {
+    const existing = new Set([...sel.options].map((o) => o.value));
+    for (const o of all) {
+      if (!existing.has(o.value)) {
+        const opt = document.createElement('option');
+        opt.value = o.value; opt.textContent = o.label || o.value;
+        sel.appendChild(opt);
+      }
+    }
+    return;
+  }
+  sel.innerHTML = all.map((o) => `<option value="${esc(o.value)}">${esc(o.label || o.value)}</option>`).join('');
+  if (cur) sel.value = cur;
+}
+
+$('btnRefreshWindows').onclick = () => refreshWindows({ force: true });
+$('btnChromeDebug').onclick = async () => {
+  $('videoOut').textContent = '正在检查 Chrome…';
+  try {
+    const r = await api('/api/chrome/debug-start', { method: 'POST', body: '{}' });
+    $('videoOut').textContent = r.ok ? (r.message || '已启动') : (r.error || '启动失败');
+    if (r.ok) {
+      show('ok', 'Chrome 已用调试端口启动');
+      setTimeout(() => refreshWindows({ force: true }), 1500);
+    } else {
+      show('err', r.error || '无法启动');
+    }
+  } catch (e) { $('videoOut').textContent = e.message; show('err', e.message); }
+};
+
+$('btnBrowseFile').onclick = async () => {
+  $('videoOut').textContent = '请在弹出的窗口里选择视频文件…';
+  try {
+    const r = await api('/api/video/browse', { method: 'POST', body: '{}' });
+    if (r.cancelled) { $('videoOut').textContent = '没有选择文件'; return; }
+    if (!r.path) { $('videoOut').textContent = r.error || '没有选择文件'; return; }
+    $('videoFilePath').value = r.path;
+    const bits = [`已选择：${r.path}`];
+    if (r.hasVideo || r.hasAudio || r.duration) {
+      bits.push(r.ok === false ? ('探测失败：' + (r.error || '')) : `时长约 ${(r.duration || 0).toFixed(1)} 秒，画面 ${r.width||'?'}x${r.height||'?'} ${r.videoCodec||''}${r.hasAudio ? '，音轨 ' + (r.audioCodec || '') : '，没有音轨'}`);
+    }
+    $('videoOut').textContent = bits.join('\n');
+  } catch (e) { $('videoOut').textContent = e.message; }
+};
+
+$('btnProbe').onclick = async () => {
+  $('videoOut').textContent = '采集中…';
+  try {
+    const wf = windowFields();
+    const r = await api('/api/video/probe', {
+      method: 'POST',
+      body: JSON.stringify({
+        source: $('videoSource').value,
+        cameraDevice: $('cameraDevice').value,
+        filePath: $('videoFilePath').value.trim(),
+        fileLoop: $('videoFileLoop').checked,
+        fileAudio: $('videoFileAudio').checked,
+        windowTitle: wf.windowTitle,
+        windowProcess: wf.windowProcess,
+        chromeTabTitle: wf.chromeTabTitle,
+        chromeTargetId: wf.chromeTargetId,
+        windowMethod: $('windowMethod').value,
+      }),
+    });
+    $('videoOut').textContent = r.ok
+      ? `成功：${r.source}${r.window ? '「' + r.window + '」' : ''}${r.file ? '「' + r.file + '」' : ''} 收到 ${r.frames} 帧（其中关键帧 ${r.keyframes}），约 ${r.bytes} 字节${r.method ? '。方式：' + r.method : ''}${r.audioBytes ? '。声轨：' + r.audioFrames + ' 帧 / ' + r.audioBytes + ' 字节' : (r.source === 'file' && r.fileInfo && !r.fileInfo.hasAudio ? '。文件没有音轨。' : '')}。`
+      : `没有收到编码帧。来源=${r.source}。请确认 ffmpeg 含 libvpx；窗口/标签页需要在屏幕上可见；本地视频请检查路径。若画面是黑的，请改用「桌面裁剪」。`;
+  } catch (e) { $('videoOut').textContent = e.message; }
+};
+syncVideoSourceUI();
+
+$('btnApplyLive').onclick = async () => {
+  try { const r = await applyLive(); show(r.applied === false && liveRunning ? 'warn' : 'ok', r.message); await refreshLive(); } catch (e) { show('err', e.message); $('applyOut').textContent = e.message; }
+};
+$('btnPush').onclick = async () => {
+  try {
+    const text = $('pushText').value.trim();
+    const r = await api('/api/live/push', { method: 'POST', body: JSON.stringify({ text }) });
+    $('pulseOut').textContent = `已推送：「${r.text}」（先 thinking，再上行合成语音）`;
+    show('ok', '已推送一次语音提示');
+  } catch (e) { show('err', e.message); }
+};
+$('btnPulseStart').onclick = async () => {
+  try { $('pulseEnabled').checked = true; const r = await applyLive(); show('ok', liveRunning ? '定时推送已开始（直播中立即生效）' : '已保存：开播后会自动开始定时推送'); } catch (e) { show('err', e.message); }
+};
+$('btnPulseStop').onclick = async () => {
+  try { $('pulseEnabled').checked = false; await applyLive(); show('ok', '定时推送已停止'); } catch (e) { show('err', e.message); }
+};
+$('btnRegenClips').onclick = async () => {
+  $('clipOut').textContent = '合成中…';
+  try {
+    const r = await api('/api/clips/regenerate', { method: 'POST', body: JSON.stringify({ voiceClipText: $('voiceClipText').value, replyVoiceClipText: $('replyVoiceClipText').value }) });
+    $('clipOut').textContent = `已生成：独白提示 ${r.idle.ms}ms，弹幕提示 ${r.reply.ms}ms（记得点「保存」保存文案）`;
+  } catch (e) { $('clipOut').textContent = e.message; }
+};
+async function refreshLoopDevices() {
+  try {
+    const r = await api('/api/audio/loopback-devices');
+    const sel = $('loopbackDevice');
+    const cur = window.__wantedLoopback || sel.value || '';
+    const opts = [{ value: '', label: '默认播放设备（自动避开 CABLE）' }].concat((r.devices || []).filter((d) => !d.cable).map((d) => ({ value: d.name, label: d.name + (d.isDefault ? '  [系统默认]' : '') })));
+    sel.innerHTML = opts.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+    sel.value = cur; if (sel.value !== cur) sel.value = '';
+    $('audioLive').textContent = r.ok ? `可采集的播放设备：${(r.devices || []).filter((d) => !d.cable).map((d) => d.name).join('、') || '无'}（CABLE 类设备已排除）` : ('系统声音采集不可用：' + (r.error || ''));
+  } catch (e) { $('audioLive').textContent = e.message; }
+}
+$('btnRefreshLoop').onclick = refreshLoopDevices;
+async function refreshLive() { try { renderLive(await api('/api/live')); } catch {} }
+
+setInterval(async () => { try { renderLive(await api('/api/live')); } catch {} }, 1500);
+
+reload().then(() => { $('btnDevices').click(); refreshLoopDevices(); }).catch((e) => show('err', '加载失败：' + e.message));
+</script>
+</body>
+</html>

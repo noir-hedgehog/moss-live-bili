@@ -1,0 +1,45 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credential*
+*secret*
+*cookie*
+auth.json
+
+# local config / private persona and corpus (ship *.example.* instead)
+config.json
+persona.md
+instructions.md
+sources.md
+kb/*
+mxmk-build/
+
+# deps, builds, backups
+node_modules/
+backup-*/
+dist/
+build/
+
+# recordings, audio, generated
+*.pcm
+*.wav
+*.mp3
+*.mp4
+*.mkv
+*.flv
+*.ivf
+*.webm
+assets/tts-cache/
+smoke-output.*
+tmp-*/
+.windows-list.json
+
+# logs / runtime
+*.log
+logs/
+.live.pid
+.live.ipc
+tools/*.exe
